@@ -94,29 +94,42 @@
   }
 
   // ====== Подключение аналитики ======
-  function loadScript(src, onload) {
+  function loadScript(src, onload, onerror) {
     const s = document.createElement("script");
-    s.async = true; s.src = src; if (onload) s.onload = onload;
+    s.async = true;
+    s.src = src;
+    if (onload) s.addEventListener("load", onload, { once: true });
+    if (onerror) s.addEventListener("error", onerror, { once: true });
     document.head.appendChild(s);
+    return s;
   }
 
   // Google Analytics 4
   function enableGA() {
     if (isInternalTraffic() || !GA_ID || window.__ga_enabled__) return;
-    window.__ga_enabled__ = true;
+    window.__ga_enabled__ = "loading";
 
     // Разрешаем только аналитическое хранилище: рекламные функции сайту не нужны.
-    gtag('consent', 'update', {
-      analytics_storage: 'granted',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied'
+    gtag("consent", "update", {
+      analytics_storage: "granted",
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied"
     });
     gtag("js", new Date());
     gtag("config", GA_ID, { anonymize_ip: true, send_page_view: true });
 
-    loadScript("https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(GA_ID));
-    console.log("[cookies] GA4 enabled:", GA_ID);
+    loadScript(
+      "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(GA_ID),
+      function () {
+        window.__ga_enabled__ = true;
+        console.log("[cookies] GA4 loaded:", GA_ID);
+      },
+      function () {
+        window.__ga_enabled__ = false;
+        console.error("[cookies] GA4 failed to load. Check network/ad blocker/CSP:", GA_ID);
+      }
+    );
   }
 
   // Яндекс.Метрика
