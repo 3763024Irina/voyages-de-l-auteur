@@ -155,6 +155,7 @@
     if (consent && consent.analytics) {
       enableGA();
       enableYM();
+      trackProgramView();
     }
   }
 
@@ -197,16 +198,20 @@
     }
   }, true);
 
-  // Отдельное событие просмотра карточки программы.
-  document.addEventListener("DOMContentLoaded", function () {
+  // Отдельное событие просмотра программы. Отправляем после согласия,
+  // даже если DOMContentLoaded уже произошёл до нажатия «Согласиться».
+  let programViewTracked = false;
+  function trackProgramView() {
+    if (programViewTracked || !window.__ga_enabled__ || isInternalTraffic()) return;
     const page = document.querySelector("[data-program-id]");
-    if (page) {
-      trackEvent("view_program", {
-        program_id: page.getAttribute("data-program-id") || "",
-        program_title: page.getAttribute("data-program-title") || document.title
-      });
-    }
-  }, { once: true });
+    if (!page) return;
+    programViewTracked = true;
+    trackEvent("view_program", {
+      program_id: page.getAttribute("data-program-id") || "",
+      program_title: page.getAttribute("data-program-title") || document.title
+    });
+  }
+  document.addEventListener("DOMContentLoaded", trackProgramView, { once: true });
 
   // ====== Обработчики ======
   function acceptAll() {
